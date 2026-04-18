@@ -1,0 +1,10 @@
+/target
+
+# Local notes / docs (Markdown)
+*.md
+.claude/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
