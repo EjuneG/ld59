@@ -1,0 +1,21 @@
+[build]
+# 产物输出目录（相对项目根）
+target = "index.html"
+dist = "dist"
+# 生产构建用相对路径，方便 itch.io 打包直接 zip 上传
+public_url = "./"
+
+[serve]
+# `trunk serve` 开发用地址
+address = "127.0.0.1"
+port = 8080
+open = false
+
+[[hooks]]
+# 构建完成后打印产物尺寸
+stage = "post_build"
+command = "sh"
+command_arguments = [
+    "-c",
+    "echo '--- dist/ 产物 ---' && du -h dist/*.wasm dist/*.js 2>/dev/null | sort -h",
+]

@@ -4,6 +4,13 @@
 *.md
 .claude/
 
+# WASM build artifacts
+/dist
+/ld59-web.zip
+
+# Runtime save files
+/ld59_save_*.dat
+
 # Editor / OS
 .vscode/
 .idea/

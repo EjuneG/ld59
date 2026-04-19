@@ -4,5 +4,9 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-bevy = "0.18.1"
+bevy = { version = "0.18.1", features = ["wav"] }
 rand = "0.8"
+
+# WASM: rand 0.8 -> getrandom 0.2 需要 js feature 才能在浏览器里跑
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }

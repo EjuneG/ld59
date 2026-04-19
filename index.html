@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>LD59 · Signal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <link data-trunk rel="rust" data-bin="ld59" data-wasm-opt="z" />
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0a0a14;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #bevy-canvas {
+            display: block;
+            outline: none;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            max-width: 100vw;
+            max-height: 100vh;
+        }
+        #loading {
+            color: #f0ece0;
+            font-size: 14px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            position: absolute;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">Loading signal...</div>
+    <canvas id="bevy-canvas" width="1280" height="720"></canvas>
+    <script>
+        window.addEventListener('load', () => {
+            const check = setInterval(() => {
+                const canvas = document.getElementById('bevy-canvas');
+                if (canvas && canvas.getContext('webgl2')) {
+                    const loader = document.getElementById('loading');
+                    if (loader) loader.remove();
+                    clearInterval(check);
+                }
+            }, 200);
+        });
+    </script>
+</body>
+</html>

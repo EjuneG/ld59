@@ -1,10 +1,8 @@
 use bevy::prelude::*;
 
 use crate::palette;
-use crate::player::{Facing, Player};
-use crate::tile::{
-    has_line_of_sight, tile_world_pos, FogTarget, GameMap, ENEMY_SPAWNS, TILE_SIZE,
-};
+use crate::player::{Facing, Player, KNOCKBACK_BUMP_FRAC};
+use crate::tile::{has_line_of_sight, tile_world_pos, FogTarget, GameMap, TILE_SIZE};
 use crate::GameState;
 
 const ENEMY_MOVE_DURATION: f32 = 0.55;
@@ -28,6 +26,15 @@ pub enum EnemyActivity {
     Moving {
         from: IVec2,
         to: IVec2,
+        timer: Timer,
+    },
+    // Pushed back by a player collision — mirrors PlayerActivity::Knockback.
+    // Wall-blocked enemies stay put and just bump visually (bumped = true).
+    Knockback {
+        from: IVec2,
+        to: IVec2,
+        push: Vec2,
+        bumped: bool,
         timer: Timer,
     },
 }
@@ -58,7 +65,7 @@ pub struct EnemyPlugin;
 
 impl Plugin for EnemyPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, spawn_enemies).add_systems(
+        app.add_systems(
             Update,
             (
                 (enemy_pick_direction, enemy_move)
@@ -72,12 +79,8 @@ impl Plugin for EnemyPlugin {
     }
 }
 
-fn spawn_enemies(mut commands: Commands) {
-    spawn_all_enemies(&mut commands);
-}
-
-pub fn spawn_all_enemies(commands: &mut Commands) {
-    for (i, spawn) in ENEMY_SPAWNS.iter().enumerate() {
+pub fn spawn_all_enemies(commands: &mut Commands, map: &GameMap) {
+    for (i, spawn) in map.enemy_spawns.iter().enumerate() {
         let pos = tile_world_pos(spawn.x, spawn.y) + Vec3::new(0.0, 0.0, 0.4);
         let seed = (spawn.x as u32).wrapping_mul(73856093)
             ^ (spawn.y as u32).wrapping_mul(19349663)
@@ -358,6 +361,35 @@ fn enemy_move(time: Res<Time>, mut enemies: Query<(&mut Enemy, &mut Transform)>)
                 let pos = from_world.lerp(to_world, t);
                 transform.translation.x = pos.x;
                 transform.translation.y = pos.y;
+                if timer.is_finished() {
+                    enemy.grid_pos = to_val;
+                    enemy.activity = EnemyActivity::Idle;
+                }
+            }
+            EnemyActivity::Knockback { from: f, to, push, bumped, timer } => {
+                timer.tick(time.delta());
+                let from_val = *f;
+                let to_val = *to;
+                let push_val = *push;
+                let bumped_val = *bumped;
+                let dur = timer.duration().as_secs_f32();
+                let t = if dur > 0.0 {
+                    (timer.elapsed_secs() / dur).clamp(0.0, 1.0)
+                } else {
+                    1.0
+                };
+                let from_world = tile_world_pos(from_val.x, from_val.y);
+                if bumped_val {
+                    let bump = (t * std::f32::consts::PI).sin();
+                    let offset = push_val * (TILE_SIZE * KNOCKBACK_BUMP_FRAC) * bump;
+                    transform.translation.x = from_world.x + offset.x;
+                    transform.translation.y = from_world.y + offset.y;
+                } else {
+                    let to_world = tile_world_pos(to_val.x, to_val.y);
+                    let pos = from_world.lerp(to_world, t);
+                    transform.translation.x = pos.x;
+                    transform.translation.y = pos.y;
+                }
                 if timer.is_finished() {
                     enemy.grid_pos = to_val;
                     enemy.activity = EnemyActivity::Idle;
